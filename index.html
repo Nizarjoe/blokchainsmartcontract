@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CryptoCertChain - Sistem Sertifikat Digital Blockchain</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.7.0/web3.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #333;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #1e3c72;
+      margin-bottom: 10px;
+      font-size: 2.5em;
+    }
+
+    .subtitle {
+      color: #666;
+      font-size: 1.1em;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    .card h2 {
+      color: #1e3c72;
+      margin-bottom: 20px;
+      border-bottom: 3px solid #1e3c72;
+      padding-bottom: 10px;
+    }
+
+    /* Wallet & Deploy Section */
+    .wallet-section {
+      background: rgba(255, 255, 255, 0.95);
+      margin-bottom: 20px;
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 0.9em;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .status-connected {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .status-disconnected {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    /* Buttons */
+    .btn {
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      font-size: 1em;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: bold;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+      transform: scale(1.02);
+    }
+
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-deploy {
+      background: linear-gradient(135deg, #e65c00 0%, #F9D423 100%);
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #333;
+      font-weight: bold;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 1em;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #1e3c72;
+    }
+
+    /* Output Boxes */
+    .output-box {
+      margin-top: 15px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-left: 4px solid #1e3c72;
+      border-radius: 5px;
+      font-family: monospace;
+      word-break: break-all;
+      display: none;
+    }
+
+    .contract-info {
+      background: #2d2d2d;
+      color: #00ff00;
+      padding: 15px;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      margin-top: 15px;
+      word-break: break-all;
+      display: none;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      margin-top: 10px;
+      color: #1e3c72;
+      font-weight: bold;
+    }
+
+    .valid {
+      background: #d4edda;
+      color: #155724;
+      border: 2px solid #28a745;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      display: none;
+      margin-top: 10px;
+    }
+
+    .invalid {
+      background: #f8d7da;
+      color: #721c24;
+      border: 2px solid #dc3545;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      display: none;
+      margin-top: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>🔐 CryptoCertChain</h1>
+      <p class="subtitle">Sistem Sertifikat Digital Berbasis Blockchain & Kriptografi</p>
+    </header>
+
+    <div class="card wallet-section">
+      <h2>🦊 Control Panel</h2>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div>
+          <h3>1. Koneksi Wallet</h3>
+          <button id="connectBtn" class="btn" onclick="connectWallet()">Connect MetaMask</button>
+          <div id="walletAddress" class="status-badge status-disconnected">Wallet: Not Connected</div>
+        </div>
+
+        <div>
+          <h3>2. Status Smart Contract</h3>
+          <div id="contractStatus">
+            <button id="deployBtn" class="btn btn-deploy" onclick="deployContract()" disabled>🚀 Deploy
+              Contract</button>
+            <p style="font-size: 0.8em; margin-top: 5px; color: #666;">Klik jika belum punya contract address.</p>
+          </div>
+          <div id="contractAddressDisplay" class="status-badge status-disconnected">Contract: Not Deployed</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+        <label style="font-size: 0.9em;">Sudah punya Contract Address? Masukkan disini:</label>
+        <div style="display: flex; gap: 10px;">
+          <input type="text" id="manualContractAddress" placeholder="0x..." style="padding: 8px;">
+          <button class="btn" style="width: auto; margin-top:0;" onclick="setContractAddress()">Set Address</button>
+        </div>
+      </div>
+
+      <div id="deploymentLog" class="contract-info"></div>
+    </div>
+
+    <div class="main-content">
+      <div class="card">
+        <h2>📜 Terbitkan Sertifikat</h2>
+
+        <div class="form-group">
+          <label>Nama Pemilik:</label>
+          <input type="text" id="ownerName" placeholder="Contoh: Budi Santoso">
+        </div>
+        <div class="form-group">
+          <label>ID Sertifikat:</label>
+          <input type="text" id="certId" placeholder="Contoh: CERT-2024-001">
+        </div>
+        <div class="form-group">
+          <label>Institusi:</label>
+          <input type="text" id="institution" placeholder="Contoh: Universitas Indonesia">
+        </div>
+
+        <button class="btn" onclick="generateHash()">1. 🔒 Generate Hash (SHA-256)</button>
+        <div id="hashOutput" class="output-box"></div>
+
+        <button class="btn" id="issueBtn" onclick="issueCertificate()" disabled>2. 📤 Simpan ke Blockchain</button>
+        <div class="loading" id="issueLoading">⏳ Sedang memproses transaksi di blockchain...</div>
+      </div>
+
+      <div class="card">
+        <h2>✅ Verifikasi Sertifikat</h2>
+        <div class="form-group">
+          <label>Nama Pemilik:</label>
+          <input type="text" id="verifyOwner" placeholder="Masukkan nama...">
+        </div>
+        <div class="form-group">
+          <label>ID Sertifikat:</label>
+          <input type="text" id="verifyCertId" placeholder="Masukkan ID...">
+        </div>
+        <div class="form-group">
+          <label>Institusi:</label>
+          <input type="text" id="verifyInstitution" placeholder="Masukkan institusi...">
+        </div>
+
+        <button class="btn" onclick="verifyCertificate()">🔍 Verifikasi Keaslian</button>
+        <div class="loading" id="verifyLoading">⏳ Sedang membaca smart contract...</div>
+        <div id="verifyResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    // 1. DATA DARI BUILD ARTIFACT JSON ANDA
+    // ============================================
+
+    // ABI (Interface)
+    const CONTRACT_ABI = [
+      {
+        "anonymous": false,
+        "inputs": [
+          { "indexed": true, "internalType": "bytes32", "name": "certHash", "type": "bytes32" },
+          { "indexed": true, "internalType": "address", "name": "issuer", "type": "address" }
+        ],
+        "name": "CertificateIssued",
+        "type": "event"
+      },
+      {
+        "inputs": [{ "internalType": "bytes32", "name": "", "type": "bytes32" }],
+        "name": "certificates",
+        "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [{ "internalType": "bytes32", "name": "_certHash", "type": "bytes32" }],
+        "name": "issueCertificate",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [{ "internalType": "bytes32", "name": "_certHash", "type": "bytes32" }],
+        "name": "verifyCertificate",
+        "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+        "stateMutability": "view",
+        "type": "function"
+      }
+    ];
+
+    // Bytecode (Machine Code untuk EVM)
+    const CONTRACT_BYTECODE = "0x608060405234801561001057600080fd5b50610260806100206000396000f3fe608060405234801561001057600080fd5b50600436106100415760003560e01c80632f628032146100465780639999086e14610086578063b5167098146100b4575b600080fd5b6100706004803603602081101561005c57600080fd5b81019080803590602001909291905050506100e4565b60405190815260200160405180910390f35b6100b26004803603602081101561009c57600080fd5b81019080803590602001909291905050506100f8565b005b6100ce600480360360208110156100ca57600080fd5b81019080803590602001909291905050506100e4565b60405190815260200160405180910390f35b60008160009054906101000a900460ff169050919050565b60008160000160009054906101000a900460ff161561011c57600080fd5b60008160000190805460ff19166001179055506000337f75877148566f1118679198642289139265f6f43e18f2601918451842327096c4826040519182526020019190915260405180910390a25056fea26469706673582212204c63287010a39c515a452e80735e5b225439a8c627589f2a99d91782245c381764736f6c634300081f0033";
+
+    // ============================================
+    // 2. STATE & VARIABLES
+    // ============================================
+
+    let web3;
+    let contractInstance;
+    let userAccount;
+    let currentHash;
+    let deployedAddress = null;
+
+    // ============================================
+    // 3. FUNGSI UTAMA
+    // ============================================
+
+    // A. Koneksi Wallet
+    async function connectWallet() {
+      if (window.ethereum) {
+        try {
+          const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+          web3 = new Web3(window.ethereum);
+          userAccount = accounts[0];
+
+          updateStatusUI(true, userAccount);
+          document.getElementById('deployBtn').disabled = false;
+
+          // Cek network (Saran: Sepolia atau Goerli)
+          const chainId = await web3.eth.getChainId();
+          console.log("Connected to Chain ID:", chainId);
+
+        } catch (error) {
+          alert("Gagal konek wallet: " + error.message);
+        }
+      } else {
+        alert("Silakan install MetaMask!");
+      }
+    }
+
+    function updateStatusUI(isConnected, address) {
+      const statusBadge = document.getElementById('walletAddress');
+      const btn = document.getElementById('connectBtn');
+
+      if (isConnected) {
+        statusBadge.innerHTML = `✅ Wallet: ${address.substring(0, 6)}...${address.substring(38)}`;
+        statusBadge.className = 'status-badge status-connected';
+        btn.innerText = "Wallet Connected";
+        btn.style.background = "#28a745";
+      } else {
+        statusBadge.innerHTML = `Wallet: Not Connected`;
+        statusBadge.className = 'status-badge status-disconnected';
+      }
+    }
+
+    // B. Deploy Contract (Fitur Baru)
+    async function deployContract() {
+      if (!web3) return alert("Konek wallet dulu!");
+
+      const deployLog = document.getElementById('deploymentLog');
+      deployLog.style.display = 'block';
+      deployLog.innerHTML = "⏳ Menginisialisasi deployment...";
+
+      try {
+        // Membuat object contract
+        const tempContract = new web3.eth.Contract(CONTRACT_ABI);
+
+        deployLog.innerHTML += "<br>🚀 Mengirim transaksi deployment ke MetaMask...";
+
+        // Melakukan deployment
+        const deployTx = tempContract.deploy({
+          data: CONTRACT_BYTECODE,
+          arguments: []
+        });
+
+        // Estimasi gas
+        const gas = await deployTx.estimateGas({ from: userAccount });
+
+        // Send Transaction
+        const newContractInstance = await deployTx.send({
+          from: userAccount,
+          gas: Math.floor(gas * 1.2), // Buffer gas
+          gasPrice: await web3.eth.getGasPrice()
+        })
+          .on('transactionHash', function (hash) {
+            deployLog.innerHTML += `<br>Transaction Hash: ${hash}`;
+            deployLog.innerHTML += `<br>⏳ Menunggu konfirmasi block...`;
+          });
+
+        deployedAddress = newContractInstance.options.address;
+
+        // Update UI
+        deployLog.innerHTML += `<br><br><strong>✅ SUCCESS! Contract Deployed at:</strong><br>${deployedAddress}`;
+        updateContractUI(deployedAddress);
+
+        // Inisialisasi global instance
+        contractInstance = newContractInstance;
+        alert("Smart Contract berhasil di-deploy!");
+
+      } catch (error) {
+        console.error(error);
+        deployLog.innerHTML += `<br><br>❌ Error: ${error.message}`;
+      }
+    }
+
+    function setContractAddress() {
+      const addr = document.getElementById('manualContractAddress').value.trim();
+      if (web3 && web3.utils.isAddress(addr)) {
+        deployedAddress = addr;
+        contractInstance = new web3.eth.Contract(CONTRACT_ABI, deployedAddress);
+        updateContractUI(deployedAddress);
+        alert("Address berhasil di-set!");
+      } else {
+        alert("Address tidak valid atau wallet belum connect.");
+      }
+    }
+
+    function updateContractUI(address) {
+      const badge = document.getElementById('contractAddressDisplay');
+      badge.innerHTML = `✅ Contract: ${address.substring(0, 8)}...`;
+      badge.className = 'status-badge status-connected';
+      document.getElementById('deployBtn').style.display = 'none'; // Sembunyikan tombol deploy jika sudah ada
+    }
+
+    // C. Kriptografi: Hashing
+    async function generateHash() {
+      const owner = document.getElementById('ownerName').value;
+      const id = document.getElementById('certId').value;
+      const inst = document.getElementById('institution').value;
+
+      if (!owner || !id || !inst) return alert("Isi semua data!");
+
+      const rawData = `${owner}|${id}|${inst}`;
+
+      // Hash menggunakan Web Crypto API (SHA-256)
+      const msgBuffer = new TextEncoder().encode(rawData);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hashHex = '0x' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      currentHash = hashHex;
+
+      const output = document.getElementById('hashOutput');
+      output.style.display = 'block';
+      output.innerHTML = `
+                <strong>Data Mentah:</strong> ${rawData}<br>
+                <strong>SHA-256 Hash:</strong><br>${currentHash}
+            `;
+
+      document.getElementById('issueBtn').disabled = false;
+    }
+
+    // D. Interaksi Blockchain: Issue Certificate
+    async function issueCertificate() {
+      if (!contractInstance) return alert("Contract belum di-set/deploy!");
+
+      document.getElementById('issueLoading').style.display = 'block';
+
+      try {
+        await contractInstance.methods.issueCertificate(currentHash).send({
+          from: userAccount
+        });
+
+        alert("✅ Sertifikat berhasil disimpan di Blockchain!");
+        document.getElementById('issueLoading').style.display = 'none';
+
+      } catch (error) {
+        document.getElementById('issueLoading').style.display = 'none';
+        alert("Error: " + error.message);
+      }
+    }
+
+    // E. Interaksi Blockchain: Verify Certificate
+    async function verifyCertificate() {
+      if (!contractInstance) return alert("Contract belum di-set/deploy!");
+
+      document.getElementById('verifyResult').style.display = 'none';
+      document.getElementById('verifyLoading').style.display = 'block';
+
+      // Re-create hash dari input verifikasi
+      const owner = document.getElementById('verifyOwner').value;
+      const id = document.getElementById('verifyCertId').value;
+      const inst = document.getElementById('verifyInstitution').value;
+      const rawData = `${owner}|${id}|${inst}`;
+
+      const msgBuffer = new TextEncoder().encode(rawData);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const verifyHash = '0x' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      try {
+        // Call ke Smart Contract (Gratis, tidak perlu gas karena view)
+        const isValid = await contractInstance.methods.verifyCertificate(verifyHash).call();
+
+        document.getElementById('verifyLoading').style.display = 'none';
+        const resultBox = document.getElementById('verifyResult');
+        resultBox.style.display = 'block';
+
+        if (isValid) {
+          resultBox.className = 'valid';
+          resultBox.innerHTML = `
+                        <strong>✅ VALID & AUTENTIK</strong><br>
+                        Hash ditemukan di Blockchain.<br>
+                        Hash: ${verifyHash.substring(0, 20)}...
+                    `;
+        } else {
+          resultBox.className = 'invalid';
+          resultBox.innerHTML = `
+                        <strong>❌ TIDAK VALID</strong><br>
+                        Data tidak ditemukan di Blockchain.<br>
+                        Kemungkinan sertifikat palsu atau data dimanipulasi.
+                    `;
+        }
+
+      } catch (error) {
+        document.getElementById('verifyLoading').style.display = 'none';
+        alert("Error verifikasi: " + error.message);
+      }
+    }
+
+    // Listener Akun Berubah
+    if (window.ethereum) {
+      window.ethereum.on('accountsChanged', (accounts) => {
+        window.location.reload();
+      });
+    }
+  </script>
+</body>
+
+</html>
